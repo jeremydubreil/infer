@@ -241,7 +241,7 @@ let load_from_arguments ?classpath:compiler_classpath classes_out_path sources =
        class, and records it in the type environment as a supertype-less dummy instead. *)
     split Config.bootclasspath @ split Config.classpath @ split compiler_classpath
     @ IString.Set.elements roots
-    |> classpath_of_paths
+    |> read_modules |> classpath_of_paths
   in
   {classpath_channel= Javalib.class_path classpath; sources= search_sources sources; classes}
 

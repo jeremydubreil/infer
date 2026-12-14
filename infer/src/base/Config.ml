@@ -4088,7 +4088,18 @@ and bo_max_cfg_size = !bo_max_cfg_size
 
 and bo_sound_unknown_sets_join = !bo_sound_unknown_sets_join
 
-and bootclasspath = !bootclasspath
+and bootclasspath =
+  match !bootclasspath with
+  | Some _ as v ->
+      v
+  | None -> (
+    match Sys.getenv "JAVA_HOME" with
+    | None ->
+        None
+    | Some java_home ->
+        let modules = java_home ^/ "lib" ^/ "modules" in
+        if ISys.file_exists modules then Some modules else None )
+
 
 and buck = !buck
 
