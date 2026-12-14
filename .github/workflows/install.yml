@@ -162,6 +162,25 @@ jobs:
           opam install ocamlformat.$(grep -e '^version:' ./opam/ocamlformat.opam.locked | cut -d ' ' -f 2 | tr -d \")
           opam exec -- ocamlformat --version
 
+      - name: Pre-download Maven test dependencies
+        # Maven Central rate-limits (HTTP 429) can fail the mvn/jar tests if the
+        # surefire plugin is not yet in the local ~/.m2 cache. Pre-populate it here
+        # so that `make test` does not hit the network at test time.
+        # app_with_submodules is excluded: its child module poms depend on a sibling
+        # SNAPSHOT that is only resolvable from the reactor, so go-offline fails there.
+        run: |
+          for pom in $(find infer/tests/build_systems/codetoanalyze/mvn -path '*app_with_submodules*' -prune -o -name pom.xml -print); do
+            echo "=== Pre-downloading Maven deps for $pom ==="
+            for attempt in 1 2 3 4 5; do
+              if mvn -B -ntp -Dorg.slf4j.simpleLogger.defaultLogLevel=warn -f "$pom" dependency:go-offline; then
+                echo "Maven deps cached for $pom"
+                break
+              fi
+              echo "Attempt $attempt failed for $pom, sleeping before retry..."
+              sleep $((attempt * 30))
+            done
+          done
+
       - name: Test infer
         run: make test -k NDKBUILD=no
 
